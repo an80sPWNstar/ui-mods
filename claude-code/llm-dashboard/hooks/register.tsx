@@ -178,10 +178,10 @@ export const register: Register = on => {
       )
       return (
         <Box flexDirection="column">
-          <Box flexDirection="row" gap={1} key="tabs">
+          <Box flexDirection="row" flexWrap="wrap" gap={1} key="tabs">
             {tab('classic', 'Classic')}
             {tab('htop', 'guiHTOP')}
-            <Button key="scan" label="Scan ComfyUI" onPress={onScan} />
+            <Button key="scan" label="Scan" onPress={onScan} />
           </Box>
           <Svg key="dash" source={source} alt={'LLM dashboard: ' + list.map(v => v.box + ' ' + v.model + ' ' + v.label).join(', ')} />
         </Box>
