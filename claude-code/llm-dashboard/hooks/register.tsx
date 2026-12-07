@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 
 import type { ComfyPort, CpuSvc, Hist, HostView, ServerView, Skin } from '../types'
 import { renderPane } from './pane'
-import { renderClassicSvg, renderHtopSvg, SVG_WIDTH } from './svg-render'
+import { renderDesktop } from './pane-desktop'
 import { AGENTS, bandSegments, borderColor, COMFY_URL, CPU_SERVICES, describeServer, isServing, parseSlots, slotTps } from './dashboard-core'
 import type { Stats } from './dashboard-core'
 
@@ -33,8 +33,6 @@ const skin = atom({ plugin: 'llm-dashboard', key: 'skin' } as const, 'classic' a
 })
 const SKIN_KEY = 'skin'
 const HIST_MAX = 60
-// CSS px per column the desktop reports for a pane; see the Pane hook.
-const PX_PER_COL = 5.4
 
 // Appends v to a history list, keeping the last HIST_MAX.
 const push = <T,>(list: T[] | undefined, v: T): T[] => [...(list ?? []), v].slice(-HIST_MAX)
@@ -161,15 +159,10 @@ export const register: Register = on => {
     const cpuList = await read($, cpu)
     const onScan = () => { void scan?.() }
     if (e.surface === 'desktop') {
-      // The desktop draws SVG: the cards are one picture, in the chosen skin, under real buttons.
+      // The desktop gets native rows that reflow to the sidebar's width, under Classic | guiHTOP | Scan buttons.
       const { Box, Text, Button, Svg } = $.ui.resolve(e)
       const look = await read($, skin)
       const snap = { servers: list, comfy: ports, cpu: cpuList, host: await read($, host) }
-      // Laid out at the pane's own width so it draws at full size (12 px text, as in Orca's panel). The desktop
-      // reports about one column per PX_PER_COL CSS px (measured from a 50-column pane about 270 px wide); a picture
-      // wider than the pane is shrunk to fit, one narrower leaves a gap, so this errs a little wide.
-      const px = Math.max(240, Math.min(1200, Math.round((e.props.bodyColumns ?? SVG_WIDTH / PX_PER_COL) * PX_PER_COL)))
-      const source = (look === 'htop' ? renderHtopSvg : renderClassicSvg)(snap, await read($, hist), px)
       const choose = (s: Skin) => async () => {
         await update($, skin, () => s)
         await $.store.set(SKIN_KEY, s).catch(() => {})
@@ -179,16 +172,14 @@ export const register: Register = on => {
           <Text bold={look === s} color={look === s ? '#22d3ee' : '#94a3b8'}>{label}</Text>
         </Button>
       )
-      return (
-        <Box flexDirection="column">
-          <Box flexDirection="row" flexWrap="wrap" gap={1} key="tabs">
-            {tab('classic', 'Classic')}
-            {tab('htop', 'guiHTOP')}
-            <Button key="scan" label="Scan" onPress={onScan} />
-          </Box>
-          <Svg key="dash" source={source} alt={'LLM dashboard: ' + list.map(v => v.box + ' ' + v.model + ' ' + v.label).join(', ')} />
+      const header = (
+        <Box flexDirection="row" flexWrap="wrap" gap={1} key="tabs">
+          {tab('classic', 'Classic')}
+          {tab('htop', 'guiHTOP')}
+          <Button key="scan" label="Scan" onPress={onScan} />
         </Box>
       )
+      return renderDesktop({ Box, Text, Svg }, look, snap, await read($, hist), header) as any
     }
     const { Box, Text, Button } = $.ui.resolve(e)
     return renderPane({ Box, Text, Button }, list, ports, cpuList, e.props.bodyColumns ?? 30, onScan)
