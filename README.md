@@ -8,7 +8,7 @@ Mods for three AI coding front ends, in one repo:
 |---|---|---|
 | [`claude-code/`](claude-code) | Claude Code (CLI, desktop app, IDE) | `llm-dashboard`, `compact-nudge`, `token-meter`, `matrix-rain` |
 | [`opencode/`](opencode) | OpenCode | `llm-dashboard` (TUI row), `agents-panel`, `compaction-anchor`, `follow-through` |
-| [`orca/`](orca) | Orca | `llm-dashboard` (sidebar panel), `gpu-status` (status bar) |
+| [`orca/`](orca) | Orca | `llm-dashboard` (sidebar panel), `matrix-rain` (sidebar panel), `gpu-status` (status bar) |
 
 ## The mods
 
@@ -20,6 +20,7 @@ Mods for three AI coding front ends, in one repo:
 | [compact-nudge](claude-code/compact-nudge) | At 90% of the auto-compact point, asks Claude to save its working notes to a pinned file before compaction. |
 | [token-meter](claude-code/token-meter) | This session's tokens, Claude and local LLMs side by side, with a Pac-Man context maze (`/tokens`). |
 | [matrix-rain](claude-code/matrix-rain) | Matrix digital rain: a `/matrix` pane and rain above the prompt while Claude works. |
+| [matrix-rain (Orca)](orca/matrix-rain) | Matrix rain in Orca's sidebar: heavy while an agent works, a drizzle while idle. Orca's chat view doesn't draw Claude Code mods' panes or bands, so this is the Orca version. |
 | [gpu-status](orca/gpu-status) | Each LLM box's GPU state in Orca's status bar. |
 | [agents-panel](opencode) | Tracks OpenCode subagents; `/agents` prints them. |
 | [compaction-anchor](opencode) | On compaction, re-injects instructions, plan files, pinned notes and git state into the OpenCode session. |
@@ -45,6 +46,7 @@ Clone the repo, then for each plugin:
 
 ```
 orca plugin install orca/llm-dashboard
+orca plugin install orca/matrix-rain
 orca plugin install orca/gpu-status
 ```
 

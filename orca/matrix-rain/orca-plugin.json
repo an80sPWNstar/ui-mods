@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "id": "matrix-rain",
+  "name": "Matrix Rain",
+  "version": "0.1.0",
+  "description": "Matrix digital rain in Orca's sidebar: heavy while an agent is working, a slow drizzle while none is.",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "panels": [
+      {
+        "id": "rain",
+        "title": "Matrix",
+        "icon": "terminal",
+        "entry": "panel/index.html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    }
+  ]
+}

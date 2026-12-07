@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
+#state { position: fixed; right: 8px; bottom: 6px; font: 10px ui-monospace, Consolas, monospace; color: #1f7a3a; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div id="state">IDLE</div>
+<script>
+(function () {
+  // Matrix digital rain for Orca's sidebar: heavy while any agent is working, a slow drizzle while none is.
+  var GLYPHS = '';
+  for (var i = 0; i < 56; i++) GLYPHS += String.fromCharCode(0xff66 + i);
+  GLYPHS += '0123456789Z:."=*+-<>|';
+
+  var FONT_PX = 15;
+  // Per agent state: ms between steps, share of columns raining, trail fade per step.
+  var MODES = {
+    working: { stepMs: 55, density: 0.9, fade: 0.10 },
+    idle: { stepMs: 150, density: 0.22, fade: 0.10 },
+  };
+
+  var canvas = document.getElementById('rain');
+  var label = document.getElementById('state');
+  var ctx = canvas.getContext('2d');
+  var cols = 0, rows = 0, drops = [], dpr = 1;
+  var agents = {};
+  var mode = MODES.idle;
+
+  function pick() { return GLYPHS.charAt(Math.floor(Math.random() * GLYPHS.length)); }
+
+  function newDrop(scatter) {
+    return {
+      y: scatter ? Math.floor(Math.random() * rows) - 8 : -Math.floor(Math.random() * rows * 0.5),
+      active: Math.random() < mode.density,
+      len: 6 + Math.floor(Math.random() * 18),
+    };
+  }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    var w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    var nextCols = Math.ceil(w / FONT_PX);
+    rows = Math.ceil(h / FONT_PX) + 1;
+    for (var c = cols; c < nextCols; c++) drops[c] = newDrop(true);
+    drops.length = nextCols;
+    cols = nextCols;
+  }
+
+  function step() {
+    var w = window.innerWidth, h = window.innerHeight;
+    ctx.fillStyle = 'rgba(0,0,0,' + mode.fade + ')';
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = FONT_PX + 'px "MS Gothic", "Yu Gothic", ui-monospace, Consolas, monospace';
+    ctx.textBaseline = 'top';
+    for (var c = 0; c < cols; c++) {
+      var d = drops[c];
+      if (!d.active) {
+        if (Math.random() < mode.density * 0.02) d.active = true;
+        continue;
+      }
+      var x = c * FONT_PX, y = d.y * FONT_PX;
+      if (d.y >= 0) {
+        // the cell behind the head settles to green; the head is near white
+        ctx.fillStyle = '#000';
+        ctx.fillRect(x, y - FONT_PX, FONT_PX, FONT_PX);
+        ctx.fillStyle = Math.random() < 0.15 ? '#9dffb0' : '#22c55e';
+        ctx.fillText(pick(), x, y - FONT_PX);
+        ctx.fillStyle = '#eaffef';
+        ctx.fillText(pick(), x, y);
+      }
+      d.y++;
+      if (d.y - d.len > rows) drops[c] = newDrop(false);
+    }
+  }
+
+  // A timer, not requestAnimationFrame, which a background frame may throttle to a stop; it idles while hidden.
+  function tick() {
+    if (!document.hidden) step();
+    setTimeout(tick, mode.stepMs);
+  }
+
+  function setMode() {
+    var working = false;
+    for (var k in agents) if (agents[k] === 'working') working = true;
+    var next = working ? MODES.working : MODES.idle;
+    if (next === mode) return;
+    mode = next;
+    label.textContent = working ? 'AGENT WORKING' : 'IDLE';
+    label.style.color = working ? '#4ade80' : '#1f7a3a';
+    for (var c = 0; c < cols; c++) if (!drops[c].active && Math.random() < mode.density) drops[c].active = true;
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  tick();
+
+  var orca = window.orca;
+  if (orca && orca.host) {
+    orca.host.call('agents.list').then(function (r) {
+      (r && r.agents || []).forEach(function (a, i) { agents[a.terminalId || ('list' + i)] = a.state; });
+      setMode();
+    }).catch(function () {});
+  }
+  if (orca && orca.on) {
+    orca.on('agent.status.changed', function (e) {
+      agents[e.terminalId || e.paneKey] = e.state;
+      setMode();
+    });
+  }
+})();
+</script>
+</body>
+</html>
