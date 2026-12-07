@@ -93,7 +93,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
     htop ? (
       <Box key={key} flexDirection="column" backgroundColor={C.hCard} borderStyle="round" borderColor={C.hBorder} paddingX={1} paddingY={1} gap={0}>{children}</Box>
     ) : (
-      <Box key={key} flexDirection="column" gap="xs">{children}</Box>
+      <Box key={key} flexDirection="column" gap={0}>{children}</Box>
     )
 
   const slotRow = (v: ServerView, s: SlotView) => {
@@ -197,7 +197,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
   ]))
 
   return (
-    <Box flexDirection="column" gap={htop ? 1 : 2} backgroundColor={htop ? C.hBg : undefined} paddingX={htop ? 1 : 0} paddingY={htop ? 1 : 0}>
+    <Box flexDirection="column" gap={1} backgroundColor={htop ? C.hBg : undefined} paddingX={htop ? 1 : 0} paddingY={htop ? 1 : 0}>
       {header}
       {cards}
     </Box>
