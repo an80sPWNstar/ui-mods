@@ -64,10 +64,13 @@ type Els = { Box: any; Text: any; Svg: any }
 export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: Hist, header: unknown): unknown {
   const { Box, Text, Svg } = els
   const htop = skin === 'htop'
-  const T = (props: any, s: string) => <Text size="footnote" mono {...props}>{s}</Text>
+  // Classic fills the sidebar at the body text size; guiHTOP keeps its denser footnote size.
+  const SZ = htop ? 'footnote' : 'body'
+  const BAR = htop ? 8 : 10
+  const T = (props: any, s: string) => <Text size={SZ} mono {...props}>{s}</Text>
 
   // label | stretching bar | right-aligned figure
-  const row = (key: string, label: string, labelW: number, pct: number | null, color: string, fig: unknown, figW: number, barH = htop ? 8 : 6) => (
+  const row = (key: string, label: string, labelW: number, pct: number | null, color: string, fig: unknown, figW: number, barH = BAR) => (
     <Box key={key} flexDirection="row" alignItems="center" gap={1}>
       <Box width={labelW}>{T({ color: htop ? C.hSec : C.muted }, label)}</Box>
       <Box flexGrow={1} minWidth={0}>
@@ -80,7 +83,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
   const titled = (key: string, title: unknown, pct: number | null, color: string) => (
     <Box key={key} flexDirection="column">
       {title}
-      <Svg source={barSource(pct, color, C.sep, 6)} alt={key} height={6} />
+      <Svg source={barSource(pct, color, C.sep, BAR)} alt={key} height={BAR} />
     </Box>
   )
   const graph = (key: string, series: { data: (number | null)[]; color: string; area?: boolean }[]) => (
@@ -90,7 +93,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
     htop ? (
       <Box key={key} flexDirection="column" backgroundColor={C.hCard} borderStyle="round" borderColor={C.hBorder} paddingX={1} paddingY={1} gap={0}>{children}</Box>
     ) : (
-      <Box key={key} flexDirection="column" gap={0}>{children}</Box>
+      <Box key={key} flexDirection="column" gap="xs">{children}</Box>
     )
 
   const slotRow = (v: ServerView, s: SlotView) => {
@@ -100,12 +103,12 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
       : s.busy ? T({ color: htop ? C.hDim : C.muted }, 'busy') : T({}, '')
     return (
       <Box key={v.box + v.port + 'ctx' + s.id} flexDirection="row" alignItems="center" gap={1}>
-        <Box width={5}>{T({ color: htop ? C.hSec : C.muted }, 'CTX' + s.id)}</Box>
+        <Box width={htop ? 5 : 6}>{T({ color: htop ? C.hSec : C.muted }, 'CTX' + s.id)}</Box>
         <Box flexGrow={1} minWidth={0}>
-          <Svg source={barSource(pct, s.busy ? (htop ? C.hCpu : C.green) : (htop ? C.hUtil : C.green), htop ? C.hTrack : C.sep, htop ? 8 : 6)} alt={'context ' + Math.round(pct) + '%'} height={htop ? 8 : 6} />
+          <Svg source={barSource(pct, s.busy ? (htop ? C.hCpu : C.green) : (htop ? C.hUtil : C.green), htop ? C.hTrack : C.sep, BAR)} alt={'context ' + Math.round(pct) + '%'} height={BAR} />
         </Box>
-        <Box width={9} justifyContent="flex-end">{T({ color: htop ? C.hSec : C.muted }, ctxShort(s.used) + '/' + ctxShort(s.total))}</Box>
-        <Box width={9} justifyContent="flex-end">{speed}</Box>
+        <Box width={htop ? 9 : 11} justifyContent="flex-end">{T({ color: htop ? C.hSec : C.muted }, ctxShort(s.used) + '/' + ctxShort(s.total))}</Box>
+        <Box width={htop ? 9 : 10} justifyContent="flex-end">{speed}</Box>
       </Box>
     )
   }
@@ -129,11 +132,11 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
       ]))
     } else {
       cards.push(card('host', [
-        <Text key="t" size="footnote" mono>
+        <Text key="t" size={SZ} mono>
           <Text bold color={C.text}>TESLA</Text><Text color={C.cyan}> HOST</Text><Text color={C.muted}> {(hv.cores ?? '?') + ' cores · load ' + (hv.load1 ?? '?')}</Text>
         </Text>,
-        titled('CPU', <Text size="footnote" mono><Text color={C.muted}>CPU </Text><Text bold color={C.cyan}>{hv.cpu_pct == null ? '—' : Math.round(hv.cpu_pct) + '%'}</Text><Text bold color={C.amber}> {hv.cpu_temp_c == null ? '' : Math.round(hv.cpu_temp_c) + '°C'}</Text></Text>, hv.cpu_pct, C.cyan),
-        titled('RAM', <Text size="footnote" mono><Text color={C.muted}>RAM </Text><Text bold color={C.violet}>{hv.mem_pct == null ? '—' : Math.round(hv.mem_pct) + '%'}</Text><Text color={C.muted}> {hv.mem_used_gb + '/' + hv.mem_total_gb + ' G'}</Text></Text>, hv.mem_pct, C.violet),
+        titled('CPU', <Text size={SZ} mono><Text color={C.muted}>CPU </Text><Text bold color={C.cyan}>{hv.cpu_pct == null ? '—' : Math.round(hv.cpu_pct) + '%'}</Text><Text bold color={C.amber}> {hv.cpu_temp_c == null ? '' : Math.round(hv.cpu_temp_c) + '°C'}</Text></Text>, hv.cpu_pct, C.cyan),
+        titled('RAM', <Text size={SZ} mono><Text color={C.muted}>RAM </Text><Text bold color={C.violet}>{hv.mem_pct == null ? '—' : Math.round(hv.mem_pct) + '%'}</Text><Text color={C.muted}> {hv.mem_used_gb + '/' + hv.mem_total_gb + ' G'}</Text></Text>, hv.mem_pct, C.violet),
       ]))
     }
   }
@@ -148,7 +151,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
     if (htop) {
       cards.push(card(k, [
         <Box key="t" flexDirection="row" justifyContent="space-between" gap={1}>
-          <Text size="footnote" mono wrap="truncate-end"><Text bold color={C.hSec}>{v.model.toUpperCase()}</Text><Text color={C.hDim}>  {v.ctxSize}</Text></Text>
+          <Text size={SZ} mono wrap="truncate-end"><Text bold color={C.hSec}>{v.model.toUpperCase()}</Text><Text color={C.hDim}>  {v.ctxSize}</Text></Text>
           {T({ color: v.color, bold: true }, v.icon + ' ' + v.label)}
         </Box>,
         graph(k, [{ data: hist.servers[k] ?? [], color: C.hCpu, area: true }]),
@@ -160,12 +163,12 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
       ]))
     } else {
       cards.push(card(k, [
-        <Text key="t" size="footnote" mono wrap="truncate-end"><Text bold color={C.text}>{v.box.toUpperCase()}</Text><Text color={C.cyan}> {v.model}</Text><Text color={C.muted}> {v.ctxSize}</Text></Text>,
+        <Text key="t" size={SZ} mono wrap="truncate-end"><Text bold color={C.text}>{v.box.toUpperCase()}</Text><Text color={C.cyan}> {v.model}</Text><Text color={C.muted}> {v.ctxSize}</Text></Text>,
         T({ key: 's', color: v.color }, v.icon + ' ' + v.label),
-        titled('VRAM', <Text size="footnote" mono><Text color={C.muted}>VRAM </Text><Text bold color={C.violet}>{Math.round(clampPct(v.vramPct)) + '%'}</Text><Text color={C.muted}> {v.vramGb}</Text></Text>, v.vramPct, C.violet),
-        titled('AVG TEMP', <Text size="footnote" mono><Text color={C.muted}>AVG TEMP </Text><Text bold color={C.amber}>{v.tempC == null ? '—' : v.tempC + '°C'}</Text></Text>, v.tempC, C.amber),
+        titled('VRAM', <Text size={SZ} mono><Text color={C.muted}>VRAM </Text><Text bold color={C.violet}>{Math.round(clampPct(v.vramPct)) + '%'}</Text><Text color={C.muted}> {v.vramGb}</Text></Text>, v.vramPct, C.violet),
+        titled('AVG TEMP', <Text size={SZ} mono><Text color={C.muted}>AVG TEMP </Text><Text bold color={C.amber}>{v.tempC == null ? '—' : v.tempC + '°C'}</Text></Text>, v.tempC, C.amber),
         ...gpus,
-        titled('ACTIVITY', <Text size="footnote" mono><Text color={C.muted}>ACTIVITY </Text><Text bold color={C.cyan}>{Math.round(clampPct(v.activityPct)) + '%'}</Text></Text>, v.activityPct, C.cyan),
+        titled('ACTIVITY', <Text size={SZ} mono><Text color={C.muted}>ACTIVITY </Text><Text bold color={C.cyan}>{Math.round(clampPct(v.activityPct)) + '%'}</Text></Text>, v.activityPct, C.cyan),
         ...v.slots.map(s => slotRow(v, s)),
       ]))
     }
@@ -173,7 +176,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
 
   // COMFY | CPU MODELS, side by side
   const dotRow = (key: string, up: boolean, working: boolean, label: string) => (
-    <Text key={key} size="footnote" mono><Text color={dotColor(up, working)}>● </Text><Text color={htop ? '#e6e8eb' : C.text}>{label}</Text></Text>
+    <Text key={key} size={SZ} mono><Text color={dotColor(up, working)}>● </Text><Text color={htop ? '#e6e8eb' : C.text}>{label}</Text></Text>
   )
   const head = (s: string) => T({ color: htop ? C.hSec : C.muted, bold: htop }, s)
   cards.push(card('bottom', [
@@ -194,7 +197,7 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
   ]))
 
   return (
-    <Box flexDirection="column" gap={1} backgroundColor={htop ? C.hBg : undefined} paddingX={htop ? 1 : 0} paddingY={htop ? 1 : 0}>
+    <Box flexDirection="column" gap={htop ? 1 : 2} backgroundColor={htop ? C.hBg : undefined} paddingX={htop ? 1 : 0} paddingY={htop ? 1 : 0}>
       {header}
       {cards}
     </Box>
