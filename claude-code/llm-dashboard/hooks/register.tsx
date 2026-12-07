@@ -1,8 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { ComfyPort, CpuSvc, ServerView } from '../types'
+import type { ComfyPort, CpuSvc, Hist, HostView, ServerView, Skin } from '../types'
 import { renderPane } from './pane'
+import { renderClassicSvg, renderHtopSvg, SVG_WIDTH } from './svg-render'
 import { AGENTS, bandSegments, borderColor, COMFY_URL, CPU_SERVICES, describeServer, isServing, parseSlots, slotTps } from './dashboard-core'
 import type { Stats } from './dashboard-core'
 
@@ -20,6 +21,21 @@ const bandOff = atom({ plugin: 'llm-dashboard', key: 'bandOff' } as const, false
   shape: 'band-1',
 })
 const BAND_KEY = 'bandOff'
+const host = atom({ plugin: 'llm-dashboard', key: 'host' } as const, null as HostView | null, {
+  shape: 'host-1',
+})
+const hist = atom({ plugin: 'llm-dashboard', key: 'hist' } as const, { host: [], servers: {} } as Hist, {
+  shape: 'hist-1',
+})
+// The desktop pane's skin, chosen with its Classic | guiHTOP buttons; saved in $.store under SKIN_KEY.
+const skin = atom({ plugin: 'llm-dashboard', key: 'skin' } as const, 'classic' as Skin, {
+  shape: 'skin-1',
+})
+const SKIN_KEY = 'skin'
+const HIST_MAX = 60
+
+// Appends v to a history list, keeping the last HIST_MAX.
+const push = <T,>(list: T[] | undefined, v: T): T[] => [...(list ?? []), v].slice(-HIST_MAX)
 
 // Last n_decoded reading per `${box}:${port}:${slot}`, for per-slot speed.
 const slotPrev = new Map<string, { decoded: number; at: number }>()
@@ -65,6 +81,19 @@ export const register: Register = on => {
       }))
       const flat = perAgent.flat()
       await update($, servers, () => flat)
+      await update($, hist, h => {
+        const byServer: Record<string, (number | null)[]> = {}
+        for (const v of flat) byServer[v.box + ':' + v.port] = push(h.servers[v.box + ':' + v.port], v.activityPct)
+        return { ...h, servers: byServer }
+      })
+    }
+
+    // The first agent's box CPU, RAM and temperature; kept when the agent has no /host.
+    const pollHost = async (): Promise<void> => {
+      const d = await getJson(AGENTS[0].base + '/host')
+      const v: HostView | null = d && typeof d === 'object' && 'mem_total_gb' in d ? d as HostView : null
+      await update($, host, () => v)
+      if (v) await update($, hist, h => ({ ...h, host: push(h.host, { cpu: v.cpu_pct, mem: v.mem_pct }) }))
     }
 
     const pollComfy = async (withScan: boolean): Promise<void> => {
@@ -90,11 +119,14 @@ export const register: Register = on => {
     await $.command.register({ name: 'show-row', description: 'Show or hide the LLM dashboard row above the prompt' })
     const saved = await $.store.get(BAND_KEY).catch(() => undefined)
     await update($, bandOff, () => saved === true)
-    await Promise.all([pollGpu(), pollComfy(false), pollCpu()])
+    const savedSkin = await $.store.get(SKIN_KEY).catch(() => undefined)
+    if (savedSkin === 'htop' || savedSkin === 'classic') await update($, skin, () => savedSkin)
+    await Promise.all([pollGpu(), pollComfy(false), pollCpu(), pollHost()])
     $.clock.every(POLL_MS, () => {
       void pollGpu()
       void pollComfy(false)
       void pollCpu()
+      void pollHost()
     })
     // The pane opens only when the person types /show-dashboard.
 
@@ -125,8 +157,38 @@ export const register: Register = on => {
     const list = (await read($, servers)).filter(isServing)
     const ports = await read($, comfy)
     const cpuList = await read($, cpu)
+    const onScan = () => { void scan?.() }
+    if (e.surface === 'desktop') {
+      // The desktop draws SVG: the cards are one picture, in the chosen skin, under real buttons.
+      const { Box, Text, Button, Svg } = $.ui.resolve(e)
+      const look = await read($, skin)
+      const snap = { servers: list, comfy: ports, cpu: cpuList, host: await read($, host) }
+      // Laid out at the pane's width (its columns at a generous 8.5 px each), so it fills the sidebar at any size;
+      // where that overshoots, the desktop scales the picture down to fit.
+      const px = Math.max(260, Math.min(1200, Math.round((e.props.bodyColumns ?? SVG_WIDTH / 8.5) * 8.5)))
+      const source = (look === 'htop' ? renderHtopSvg : renderClassicSvg)(snap, await read($, hist), px)
+      const choose = (s: Skin) => async () => {
+        await update($, skin, () => s)
+        await $.store.set(SKIN_KEY, s).catch(() => {})
+      }
+      const tab = (s: Skin, label: string) => (
+        <Button key={'skin-' + s} onPress={choose(s)}>
+          <Text bold={look === s} color={look === s ? '#22d3ee' : '#94a3b8'}>{label}</Text>
+        </Button>
+      )
+      return (
+        <Box flexDirection="column">
+          <Box flexDirection="row" gap={1} key="tabs">
+            {tab('classic', 'Classic')}
+            {tab('htop', 'guiHTOP')}
+            <Button key="scan" label="Scan ComfyUI" onPress={onScan} />
+          </Box>
+          <Svg key="dash" source={source} alt={'LLM dashboard: ' + list.map(v => v.box + ' ' + v.model + ' ' + v.label).join(', ')} />
+        </Box>
+      )
+    }
     const { Box, Text, Button } = $.ui.resolve(e)
-    return renderPane({ Box, Text, Button }, list, ports, cpuList, e.props.bodyColumns ?? 30, () => { void scan?.() })
+    return renderPane({ Box, Text, Button }, list, ports, cpuList, e.props.bodyColumns ?? 30, onScan)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
