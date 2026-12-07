@@ -33,6 +33,8 @@ const skin = atom({ plugin: 'llm-dashboard', key: 'skin' } as const, 'classic' a
 })
 const SKIN_KEY = 'skin'
 const HIST_MAX = 60
+// CSS px per column the desktop reports for a pane; see the Pane hook.
+const PX_PER_COL = 5.4
 
 // Appends v to a history list, keeping the last HIST_MAX.
 const push = <T,>(list: T[] | undefined, v: T): T[] => [...(list ?? []), v].slice(-HIST_MAX)
@@ -163,9 +165,10 @@ export const register: Register = on => {
       const { Box, Text, Button, Svg } = $.ui.resolve(e)
       const look = await read($, skin)
       const snap = { servers: list, comfy: ports, cpu: cpuList, host: await read($, host) }
-      // Laid out at the pane's width (its columns at a generous 8.5 px each), so it fills the sidebar at any size;
-      // where that overshoots, the desktop scales the picture down to fit.
-      const px = Math.max(260, Math.min(1200, Math.round((e.props.bodyColumns ?? SVG_WIDTH / 8.5) * 8.5)))
+      // Laid out at the pane's own width so it draws at full size (12 px text, as in Orca's panel). The desktop
+      // reports about one column per PX_PER_COL CSS px (measured from a 50-column pane about 270 px wide); a picture
+      // wider than the pane is shrunk to fit, one narrower leaves a gap, so this errs a little wide.
+      const px = Math.max(240, Math.min(1200, Math.round((e.props.bodyColumns ?? SVG_WIDTH / PX_PER_COL) * PX_PER_COL)))
       const source = (look === 'htop' ? renderHtopSvg : renderClassicSvg)(snap, await read($, hist), px)
       const choose = (s: Skin) => async () => {
         await update($, skin, () => s)
