@@ -1,0 +1,355 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+  --cyan: #22d3ee;
+  --amber: #fbbf24;
+  --violet: #a78bfa;
+  --red: #f87171;
+  --green: #4ade80;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --sep: #334155;
+}
+body {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--orca-background);
+  color: var(--orca-foreground);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.card { margin-bottom: 28px; }
+.card:last-child { margin-bottom: 0; }
+.bar { height: 6px; border-radius: 3px; background: var(--sep); overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; }
+.row3 { display: grid; grid-template-columns: 44px 1fr 36px; gap: 6px; align-items: center; }
+.row4 { display: grid; grid-template-columns: 44px 1fr 64px 64px; gap: 6px; align-items: center; }
+.spacer10 { height: 10px; }
+.spacer3 { height: 3px; }
+.bottom-section { margin-top: 28px; border-top: 1px solid var(--sep); padding-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.scan-btn { font: inherit; font-size: 11px; padding: 0 8px; border: 1px solid var(--sep); border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.scan-btn:hover { color: var(--text); }
+.styles { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 8px; }
+.styles button { font: inherit; font-size: 10px; padding: 1px 8px; border: 1px solid var(--sep); border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.styles button.on { color: var(--cyan); border-color: var(--cyan); }
+body.htop-mode { padding: 0; background: #060A12; }
+body.htop-mode .styles { padding: 4px 8px 0; margin-bottom: 0; background: #060A12; }
+</style>
+<script src="htop.js"></script>
+</head>
+<body>
+<script>
+(function() {
+  // Two looks: 'classic' (drawn below) and 'htop' (panel/htop.js, guiHTOP style). Saved in plugin storage.
+  var STYLE_KEY = 'style';
+  var style = 'classic';
+  var last = null;
+  var hist = { host: [], servers: {} };
+  var HIST_MAX = 60;
+  var bar = document.createElement('div');
+  bar.className = 'styles';
+  document.body.appendChild(bar);
+  var root = document.createElement('div');
+  document.body.appendChild(root);
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (k === 'style' && typeof attrs[k] === 'object') {
+          for (var s in attrs[k]) e.style[s] = attrs[k][s];
+        } else if (k === 'className') {
+          e.className = attrs[k];
+        } else if (k === 'textContent') {
+          e.textContent = attrs[k];
+        } else {
+          e.setAttribute(k, attrs[k]);
+        }
+      }
+    }
+    if (children) {
+      for (var i = 0; i < children.length; i++) {
+        if (typeof children[i] === 'string') {
+          e.appendChild(document.createTextNode(children[i]));
+        } else if (children[i]) {
+          e.appendChild(children[i]);
+        }
+      }
+    }
+    return e;
+  }
+
+  function makeBar(pct, color) {
+    var bar = el('div', {className: 'bar'});
+    var fill = el('div', {className: 'fill'});
+    var w = pct != null ? Math.max(0, Math.min(100, pct)) : 0;
+    fill.style.width = w + '%';
+    fill.style.background = color;
+    bar.appendChild(fill);
+    return bar;
+  }
+
+  function labelLine(label, valueText, valueColor, extraText, extraColor) {
+    var span = el('span');
+    span.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: label + ' '}));
+    span.appendChild(el('span', {style: {color: valueColor, fontWeight: 'bold'}, textContent: valueText}));
+    if (extraText) {
+      span.appendChild(document.createTextNode(' '));
+      span.appendChild(el('span', {style: {color: extraColor}, textContent: extraText}));
+    }
+    return span;
+  }
+
+  function ctxShort(n) {
+    return n >= 1024 ? Math.round(n / 1024) + 'k' : String(n);
+  }
+
+  function renderServer(srv) {
+    var card = el('div', {className: 'card'});
+
+    // 1. Header line
+    var header = el('div');
+    header.appendChild(el('span', {style: {fontWeight: 'bold', color: 'var(--text)'}, textContent: srv.box.toUpperCase()}));
+    header.appendChild(document.createTextNode(' '));
+    header.appendChild(el('span', {style: {color: 'var(--cyan)'}, textContent: srv.model}));
+    header.appendChild(document.createTextNode(' '));
+    header.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: srv.ctxSize}));
+    card.appendChild(header);
+
+    // 2. Status line
+    var status = el('div', {style: {color: srv.color}, textContent: srv.icon + ' ' + srv.label});
+    card.appendChild(status);
+
+    // 3. 10px gap
+    card.appendChild(el('div', {className: 'spacer10'}));
+
+    // 4. VRAM
+    card.appendChild(labelLine('VRAM', srv.vram, 'var(--violet)', srv.vramGb, 'var(--muted)'));
+    card.appendChild(makeBar(srv.vramPct, 'var(--violet)'));
+    card.appendChild(el('div', {className: 'spacer3'}));
+
+    // 5. AVG TEMP
+    card.appendChild(labelLine('AVG TEMP', srv.temp, 'var(--amber)'));
+    card.appendChild(makeBar(srv.tempC, 'var(--amber)'));
+    card.appendChild(el('div', {className: 'spacer3'}));
+
+    // 6. GPU rows
+    for (var i = 0; i < srv.gpus.length; i++) {
+      var g = srv.gpus[i];
+      var row = el('div', {className: 'row3'});
+      row.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: g.name}));
+      row.appendChild(makeBar(g.util, 'var(--cyan)'));
+      var tempSpan = el('span', {style: {color: 'var(--amber)', textAlign: 'right'}, textContent: g.temp != null ? g.temp + '\u00B0' : '\u2013'});
+      row.appendChild(tempSpan);
+      card.appendChild(row);
+      card.appendChild(el('div', {className: 'spacer3'}));
+    }
+
+    // 7. 10px gap
+    card.appendChild(el('div', {className: 'spacer10'}));
+
+    // 8. ACTIVITY
+    card.appendChild(labelLine('ACTIVITY', srv.gpu, 'var(--cyan)'));
+    card.appendChild(makeBar(srv.activityPct, 'var(--cyan)'));
+    card.appendChild(el('div', {className: 'spacer3'}));
+
+    // 9. Slot rows
+    for (var j = 0; j < srv.slots.length; j++) {
+      var sl = srv.slots[j];
+      var srow = el('div', {className: 'row4'});
+      // CTX label | bar | used/size | tok/s at the far right (red <= 19, yellow 20-49, silver >= 50)
+      srow.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: 'CTX' + sl.id}));
+      var pct = sl.total > 0 ? (sl.used / sl.total * 100) : 0;
+      srow.appendChild(makeBar(pct, sl.busy ? 'var(--green)' : 'var(--violet)'));
+      srow.appendChild(el('span', {style: {color: 'var(--muted)', textAlign: 'right'}, textContent: ctxShort(sl.used) + '/' + ctxShort(sl.total)}));
+      var speedSpan = el('span', {style: {textAlign: 'right', whiteSpace: 'nowrap'}});
+      if (sl.tps !== null) {
+        var r = Math.round(sl.tps);
+        speedSpan.style.color = r <= 19 ? '#FF4757' : r < 50 ? '#FFC857' : '#D7DEE8';
+        speedSpan.style.fontWeight = 'bold';
+        speedSpan.textContent = r + ' tok/s';
+      } else if (sl.busy) {
+        speedSpan.style.color = 'var(--muted)';
+        speedSpan.textContent = 'busy';
+      }
+      srow.appendChild(speedSpan);
+      card.appendChild(srow);
+      card.appendChild(el('div', {className: 'spacer3'}));
+    }
+
+    return card;
+  }
+
+  function renderComfySection(snap) {
+    var section = el('div', {className: 'bottom-section'});
+
+    // Left column: COMFY
+    var left = el('div');
+    var comfyHeader = el('div', {style: {display: 'flex', alignItems: 'center', gap: '8px'}});
+    comfyHeader.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: 'COMFY'}));
+    var scanBtn = el('button', {className: 'scan-btn', textContent: 'Scan'});
+    scanBtn.addEventListener('click', function() {
+      scanBtn.disabled = true;
+      orca.plugin.request('gpu.scan').then(function(s) {
+        show(s);
+      }).catch(function() {
+        show(snap);
+      }).finally(function() {
+        scanBtn.disabled = false;
+      });
+    });
+    comfyHeader.appendChild(scanBtn);
+    left.appendChild(comfyHeader);
+
+    if (snap.comfy.length === 0) {
+      left.appendChild(el('div', {style: {color: 'var(--muted)'}, textContent: 'none'}));
+    } else {
+      for (var i = 0; i < snap.comfy.length; i++) {
+        var c = snap.comfy[i];
+        var line = el('div');
+        if (!c.up) {
+          line.appendChild(el('span', {style: {color: 'var(--red)'}, textContent: '\u25CF '}));
+          line.appendChild(el('span', {style: {color: 'var(--text)'}, textContent: String(c.port)}));
+        } else if (c.running > 0 || c.pending > 0) {
+          line.appendChild(el('span', {style: {color: 'var(--green)'}, textContent: '\u25CF '}));
+          var txt = String(c.port) + ' \u25B6' + c.running;
+          if (c.pending > 0) txt += '+' + c.pending;
+          line.appendChild(el('span', {style: {color: 'var(--text)'}, textContent: txt}));
+        } else {
+          line.appendChild(el('span', {style: {color: 'var(--orange)'}, textContent: '\u25CF '}));
+          line.appendChild(el('span', {style: {color: 'var(--text)'}, textContent: String(c.port)}));
+        }
+        left.appendChild(line);
+      }
+    }
+    section.appendChild(left);
+
+    // Right column: CPU
+    var right = el('div');
+    right.appendChild(el('div', {style: {color: 'var(--muted)'}, textContent: 'CPU MODELS'}));
+    for (var j = 0; j < snap.cpu.length; j++) {
+      var svc = snap.cpu[j];
+      var cline = el('div');
+      if (!svc.up) {
+        cline.appendChild(el('span', {style: {color: 'var(--red)'}, textContent: '\u25CF '}));
+      } else if (svc.busy) {
+        cline.appendChild(el('span', {style: {color: 'var(--green)'}, textContent: '\u25CF '}));
+      } else {
+        cline.appendChild(el('span', {style: {color: 'var(--orange)'}, textContent: '\u25CF '}));
+      }
+      cline.appendChild(el('span', {style: {color: 'var(--text)'}, textContent: svc.name}));
+      right.appendChild(cline);
+    }
+    section.appendChild(right);
+
+    return section;
+  }
+
+  function renderHost(h) {
+    var card = el('div', {className: 'card'});
+    var head = el('div');
+    head.appendChild(el('span', {style: {fontWeight: 'bold', color: 'var(--text)'}, textContent: 'TESLA'}));
+    head.appendChild(el('span', {style: {color: 'var(--cyan)'}, textContent: ' HOST'}));
+    var parts = [];
+    if (h.cores != null) parts.push(h.cores + ' cores');
+    if (h.load1 != null) parts.push('load ' + h.load1);
+    if (parts.length) head.appendChild(el('span', {style: {color: 'var(--muted)'}, textContent: ' ' + parts.join(' · ')}));
+    card.appendChild(head);
+    card.appendChild(el('div', {className: 'spacer3'}));
+    card.appendChild(labelLine('CPU', h.cpu_pct == null ? '–' : Math.round(h.cpu_pct) + '%', 'var(--cyan)',
+      h.cpu_temp_c == null ? '' : Math.round(h.cpu_temp_c) + '°C', 'var(--amber)'));
+    card.appendChild(makeBar(h.cpu_pct, 'var(--cyan)'));
+    card.appendChild(el('div', {className: 'spacer3'}));
+    card.appendChild(labelLine('RAM', h.mem_pct == null ? '–' : h.mem_pct + '%', 'var(--violet)', h.mem_used_gb + '/' + h.mem_total_gb + ' G', 'var(--muted)'));
+    card.appendChild(makeBar(h.mem_pct, 'var(--violet)'));
+    return card;
+  }
+
+  function render(snap) {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    if (snap.host) root.appendChild(renderHost(snap.host));
+
+    if (snap.servers.length === 0) {
+      root.appendChild(el('div', {style: {color: 'var(--muted)'}, textContent: 'No model is serving.'}));
+    } else {
+      for (var i = 0; i < snap.servers.length; i++) {
+        root.appendChild(renderServer(snap.servers[i]));
+      }
+    }
+
+    root.appendChild(renderComfySection(snap));
+  }
+
+  function remember(snap) {
+    if (snap === last) return;
+    last = snap;
+    var h = snap.host;
+    hist.host.push({ cpu: h ? h.cpu_pct : null, mem: h ? h.mem_pct : null });
+    if (hist.host.length > HIST_MAX) hist.host.shift();
+    for (var i = 0; i < snap.servers.length; i++) {
+      var v = snap.servers[i];
+      var key = v.box + ':' + v.port;
+      var list = hist.servers[key] || (hist.servers[key] = []);
+      list.push(v.activityPct);
+      if (list.length > HIST_MAX) list.shift();
+    }
+  }
+
+  function scan() {
+    return orca.plugin.request('gpu.scan').then(show);
+  }
+
+  function show(snap) {
+    remember(snap);
+    var htop = style === 'htop' && typeof window.renderHtop === 'function';
+    document.body.classList.toggle('htop-mode', htop);
+    if (htop) {
+      while (root.firstChild) root.removeChild(root.firstChild);
+      window.renderHtop(root, snap, hist, scan);
+    } else {
+      render(snap);
+    }
+  }
+
+  function drawStyles() {
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+    [['classic', 'Classic'], ['htop', 'guiHTOP']].forEach(function (pair) {
+      var b = el('button', {textContent: pair[1]});
+      if (style === pair[0]) b.className = 'on';
+      b.addEventListener('click', function () {
+        style = pair[0];
+        drawStyles();
+        if (last) show(last);
+        if (orca.storage) orca.storage.set(STYLE_KEY, style).catch(function () {});
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  root.appendChild(el('div', {style: {color: 'var(--muted)'}, textContent: 'Loading…'}));
+  drawStyles();
+
+  function load() {
+    orca.plugin.request('gpu.snapshot').then(show).catch(function(err) {
+      while (root.firstChild) root.removeChild(root.firstChild);
+      var msg = err.code || err.message || 'unknown';
+      root.appendChild(el('div', {style: {color: 'var(--red)'}, textContent: 'GPU worker: ' + msg}));
+      setTimeout(load, 5000);
+    });
+  }
+
+  var saved = orca.storage ? orca.storage.get(STYLE_KEY).catch(function () { return null; }) : Promise.resolve(null);
+  saved.then(function (v) {
+    if (v === 'classic' || v === 'htop') style = v;
+    drawStyles();
+    load();
+  });
+
+  orca.plugin.on('gpu.changed', show);
+})();
+</script>
+</body>
+</html>

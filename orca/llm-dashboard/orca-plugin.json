@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 2,
+  "id": "llm-dashboard",
+  "name": "LLM Dashboard",
+  "version": "1.0.0",
+  "description": "Live card per loaded model (VRAM, temps, GPUs, activity, per-slot context and tok/s), the host's CPU/RAM/temp, ComfyUI ports and CPU-hosted models, in Orca's sidebar. Classic or guiHTOP style.",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "dashboard",
+        "title": "LLM",
+        "icon": "gauge",
+        "entry": "panel/index.html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "gpu-status",
+  "name": "GPU status",
+  "version": "0.1.1",
+  "description": "Shows the local LLM box's GPU state in Orca's status bar.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "statusBarItems": [
+      {
+        "id": "gpu-tesla",
+        "text": "tesla ...",
+        "icon": "gauge",
+        "tooltip": "tesla GPU status"
+      },
+      {
+        "id": "gpu-rtx",
+        "text": "rtx ...",
+        "icon": "gauge",
+        "tooltip": "rtx GPU status"
+      }
+    ]
+  }
+}

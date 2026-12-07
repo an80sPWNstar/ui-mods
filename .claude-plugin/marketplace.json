@@ -1,22 +1,63 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "claude-mods",
-  "description": "Claude Mods by an80sPWNstar: small Claude Code mods built from function hooks.",
-  "owner": { "name": "Bryan Henson", "url": "https://github.com/an80sPWNstar" },
+  "name": "ui-mods",
+  "description": "UI mods by an80sPWNstar for Claude Code (plus OpenCode and Orca versions in the same repo): small mods built from function hooks.",
+  "owner": {
+    "name": "Bryan Henson",
+    "url": "https://github.com/an80sPWNstar"
+  },
   "plugins": [
     {
       "name": "token-meter",
-      "source": "./token-meter",
+      "source": "./claude-code/token-meter",
       "description": "This session's token use: status line shows the context in use (as Claude Code counts it), live spinner count, and a /tokens pane with a Pac-Man context-window maze, Claude vs local LLMs. Plus a Haiku-first subagent guard.",
       "category": "productivity",
-      "tags": ["mods", "function-hooks", "tokens", "usage", "local-llm", "pacman"]
+      "tags": [
+        "mods",
+        "function-hooks",
+        "tokens",
+        "usage",
+        "local-llm",
+        "pacman"
+      ]
     },
     {
       "name": "matrix-rain",
-      "source": "./matrix-rain",
+      "source": "./claude-code/matrix-rain",
       "description": "Matrix digital rain: a /matrix pane, and a few rows above the prompt while Claude works. Pure eye candy.",
       "category": "fun",
-      "tags": ["mods", "function-hooks", "matrix", "eye-candy"]
+      "tags": [
+        "mods",
+        "function-hooks",
+        "matrix",
+        "eye-candy"
+      ]
+    },
+    {
+      "name": "llm-dashboard",
+      "source": "./claude-code/llm-dashboard",
+      "description": "Live dashboard for local LLM servers (llama.cpp): a card per model with GPU %, temps, VRAM and per-slot context and tok/s, plus ComfyUI ports and CPU-hosted models. /show-dashboard toggles the pane, /show-row the row above the prompt.",
+      "category": "productivity",
+      "tags": [
+        "mods",
+        "function-hooks",
+        "local-llm",
+        "llama.cpp",
+        "gpu",
+        "dashboard"
+      ]
+    },
+    {
+      "name": "compact-nudge",
+      "source": "./claude-code/compact-nudge",
+      "description": "At 90% of the auto-compact point, asks Claude to save its working notes (done, decisions, open items, next step) to a pinned file before compaction.",
+      "category": "productivity",
+      "tags": [
+        "mods",
+        "function-hooks",
+        "compaction",
+        "context"
+      ]
     }
   ]
 }

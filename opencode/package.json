@@ -1,0 +1,11 @@
+{
+  "name": "ui-mods-opencode",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@opencode-ai/plugin": "1.18.31"
+  },
+  "scripts": {
+    "test": "node --test lib/*.test.mjs llm-dashboard/test/*.js"
+  }
+}

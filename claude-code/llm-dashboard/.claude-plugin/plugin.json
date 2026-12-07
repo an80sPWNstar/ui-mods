@@ -1,0 +1,10 @@
+{
+  "name": "llm-dashboard",
+  "version": "1.0.0",
+  "description": "Live dashboard for local LLM servers: per-model cards (GPU %, temps, VRAM, per-slot context and tok/s), ComfyUI ports and CPU-hosted models. /show-dashboard opens the pane, /show-row the row above the prompt.",
+  "author": {
+    "name": "Bryan Henson",
+    "url": "https://github.com/an80sPWNstar"
+  },
+  "types": "./types/index.d.ts"
+}

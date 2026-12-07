@@ -1,0 +1,17 @@
+{
+  "name": "compact-nudge",
+  "version": "1.0.0",
+  "description": "At 90% of the auto-compact point, tells Claude to update the session's pinned notes file before compaction.",
+  "author": {
+    "name": "Bryan Henson",
+    "url": "https://github.com/an80sPWNstar"
+  },
+  "userConfig": {
+    "folder": {
+      "type": "string",
+      "title": "Notes folder",
+      "description": "Folder that holds pinned/<session>.md and logs/compact-nudge.log. Empty: <home>/.claude-shared.",
+      "default": ""
+    }
+  }
+}
