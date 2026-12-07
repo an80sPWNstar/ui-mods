@@ -1,5 +1,7 @@
 # ui-mods
 
+This is where I keep all of the mods I've made for Claude Code, OpenCode and Orca. I run my own LLMs at home (Qwen and Gemma on a box called tesla, plus ComfyUI and a few smaller models on the CPU), and I wanted to see what they're doing without leaving the chat: are they loaded, are they generating, how fast, how much context is used, how hot the GPUs are running. Each app only shows its own kind of add-on, so I ended up making a version for each one. Along the way I made a few others that just make day-to-day use better, like keeping track of tokens, saving notes before the context gets compacted, and nudging a model to keep going when it says it'll do something and then stops. They were spread out across a bunch of folders, so now they're all in one place.
+
 Mods for three AI coding front ends, in one repo:
 
 | Folder | For | What's in it |
