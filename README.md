@@ -10,6 +10,8 @@ Mods for three AI coding front ends, in one repo:
 
 ## The mods
 
+![llm-dashboard in Orca's sidebar, Classic and guiHTOP skins](docs/llm-dashboard-orca.png)
+
 | Mod | What it does |
 |---|---|
 | [llm-dashboard](claude-code/llm-dashboard) | Live dashboard for local LLM servers (llama.cpp): a card per model with GPU %, temps, VRAM, and each slot's context and tok/s; ComfyUI ports and CPU-hosted models. In Claude Code: `/show-dashboard` (pane) and `/show-row` (row above the prompt). In Orca: a sidebar panel with a Classic or guiHTOP skin. In OpenCode: a row in the TUI. |
