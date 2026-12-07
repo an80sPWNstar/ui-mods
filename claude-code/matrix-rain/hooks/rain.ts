@@ -11,7 +11,7 @@ const katakana = (() => {
 
 export const GLYPHS: string = katakana + '0123456789' + 'Z:."=*+-<>|'
 export const GAP = 2
-export const BAND_ROWS = 4
+export const BAND_ROWS = 2
 
 export function nextRand(seed: number): [number, number] {
   const s = (seed + 0x6D2B79F5) | 0

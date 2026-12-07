@@ -2,8 +2,11 @@
   "name": "token-meter",
   "version": "1.2.1",
   "description": "This session's token use: status line shows the context in use (as Claude Code counts it), live spinner count, and a /tokens pane with a Pac-Man context-window maze, Claude vs local LLMs. Plus a Haiku-first subagent guard.",
-  "author": { "name": "Bryan Henson", "url": "https://github.com/an80sPWNstar" },
-  "homepage": "https://github.com/an80sPWNstar/claude-mods",
-  "repository": "https://github.com/an80sPWNstar/claude-mods",
+  "author": {
+    "name": "Bryan Henson",
+    "url": "https://github.com/an80sPWNstar"
+  },
+  "homepage": "https://github.com/an80sPWNstar/ui-mods",
+  "repository": "https://github.com/an80sPWNstar/ui-mods",
   "license": "MIT"
 }

@@ -9,7 +9,7 @@ test('constants', () => {
   expect(GLYPHS.slice(56, 66)).toBe('0123456789')
   expect(GLYPHS.endsWith('Z:."=*+-<>|')).toBe(true)
   expect(GAP).toBe(2)
-  expect(BAND_ROWS).toBe(4)
+  expect(BAND_ROWS).toBe(2)
 })
 
 test('nextRand', () => {
