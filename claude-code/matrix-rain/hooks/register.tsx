@@ -1,5 +1,5 @@
 import type { Register } from 'claude-code'
-import { createRain, stepRain, fitRain, renderRain, BAND_ROWS } from './rain'
+import { createRain, stepRain, fitRain, renderRain, rainWidth, BAND_ROWS } from './rain'
 import type { Rain, Run, Tone } from './rain'
 
 const PANE = 'matrix-rain'
@@ -69,10 +69,10 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     paneOpen = true
-    paneRain = fitRain(paneRain, e.props.bodyColumns, e.props.scroll.bodyRows, Date.now() | 0)
+    paneRain = fitRain(paneRain, rainWidth(e.props.bodyColumns, e.surface), e.props.scroll.bodyRows, Date.now() | 0)
     const lines = renderRain(paneRain)
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" overflow="hidden" mono>
         {lines.map(line => (
           <Text wrap="truncate-end">
             {line.map((r: Run) => (
@@ -90,10 +90,10 @@ export const register: Register = on => {
       bandRain = null
       return next(e)
     }
-    bandRain = fitRain(bandRain, e.props.bodyColumns, Math.min(BAND_ROWS, e.props.maxRows), Date.now() | 0)
+    bandRain = fitRain(bandRain, rainWidth(e.props.bodyColumns, e.surface), Math.min(BAND_ROWS, e.props.maxRows), Date.now() | 0)
     const lines = renderRain(bandRain)
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" overflow="hidden" mono>
         {lines.map(line => (
           <Text wrap="truncate-end">
             {line.map((r: Run) => (

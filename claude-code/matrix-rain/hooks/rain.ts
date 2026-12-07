@@ -11,7 +11,7 @@ const katakana = (() => {
 
 export const GLYPHS: string = katakana + '0123456789' + 'Z:."=*+-<>|'
 export const GAP = 2
-export const BAND_ROWS = 2
+export const BAND_ROWS = 3
 
 export function nextRand(seed: number): [number, number] {
   const s = (seed + 0x6D2B79F5) | 0
@@ -28,6 +28,15 @@ function randInt(rain: Rain, lo: number, hi: number): number {
 
 function glyph(rain: Rain): string {
   return GLYPHS[randInt(rain, 0, GLYPHS.length - 1)] ?? ''
+}
+
+// The desktop app draws these glyphs narrower than the columns it reports, so rain there is made this much wider
+// and cut off at the right edge, which keeps it reaching all the way across.
+export const DESKTOP_OVERFILL = 2
+
+// The width to make rain for: the reported columns, widened on the desktop.
+export function rainWidth(columns: number, surface: string): number {
+  return surface === 'desktop' ? Math.ceil(columns * DESKTOP_OVERFILL) : columns
 }
 
 export function columnsFor(width: number): number {
