@@ -30,25 +30,25 @@ const clampPct = (v: number | null | undefined): number => (v == null || !Number
 const levelColor = (p: number | null, warn: number, crit: number): string => (p == null ? C.hDim : p < warn ? C.hUtil : p < crit ? C.hWarn : C.hCrit)
 
 // A bar as SVG source: a track and a fill of pct percent, stretched to the row's width.
-export function barSource(pct: number | null, color: string, track: string, h: number): string {
+export function barSource(pct: number | null, color: string, track: string, hgt: number): string {
   const w = (VB_W * clampPct(pct)) / 100
-  const r = Math.min(3, h / 2)
-  const fill = w > 0 ? `<rect width="${w.toFixed(1)}" height="${h}" rx="${r}" fill="${color}"/>` : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${VB_W}" height="${h}" viewBox="0 0 ${VB_W} ${h}" preserveAspectRatio="none"><rect width="${VB_W}" height="${h}" rx="${r}" fill="${track}"/>${fill}</svg>`
+  const r = Math.min(3, hgt / 2)
+  const fill = w > 0 ? `<rect width="${w.toFixed(1)}" height="${hgt}" rx="${r}" fill="${color}"/>` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${VB_W}" height="${hgt}" viewBox="0 0 ${VB_W} ${hgt}" preserveAspectRatio="none"><rect width="${VB_W}" height="${hgt}" rx="${r}" fill="${track}"/>${fill}</svg>`
 }
 
 // A history graph as SVG source: one line per series (0-100, oldest first, null for a gap), the newest at the right.
-export function graphSource(series: { data: (number | null)[]; color: string; area?: boolean }[], h: number): string {
+export function graphSource(series: { data: (number | null)[]; color: string; area?: boolean }[], hgt: number): string {
   const x = (i: number, len: number) => (((HIST_SLOTS - len + i) / (HIST_SLOTS - 1)) * VB_W).toFixed(1)
-  const y = (v: number) => (h - (clampPct(v) / 100) * (h - 2) - 1).toFixed(1)
+  const y = (v: number) => (hgt - (clampPct(v) / 100) * (hgt - 2) - 1).toFixed(1)
   let body = ''
-  for (const g of [25, 50, 75]) body += `<line x1="0" x2="${VB_W}" y1="${(h - (g / 100) * h).toFixed(1)}" y2="${(h - (g / 100) * h).toFixed(1)}" stroke="#ffffff" stroke-opacity="0.05" vector-effect="non-scaling-stroke"/>`
+  for (const g of [25, 50, 75]) body += `<line x1="0" x2="${VB_W}" y1="${(hgt - (g / 100) * hgt).toFixed(1)}" y2="${(hgt - (g / 100) * hgt).toFixed(1)}" stroke="#ffffff" stroke-opacity="0.05" vector-effect="non-scaling-stroke"/>`
   for (const s of series) {
     const data = s.data.slice(-HIST_SLOTS)
     let run: string[] = []
     const flush = () => {
       if (run.length > 1) {
-        if (s.area) body += `<polygon points="${run[0]!.split(',')[0]},${h} ${run.join(' ')} ${run[run.length - 1]!.split(',')[0]},${h}" fill="${s.color}" fill-opacity="0.15"/>`
+        if (s.area) body += `<polygon points="${run[0]!.split(',')[0]},${hgt} ${run.join(' ')} ${run[run.length - 1]!.split(',')[0]},${hgt}" fill="${s.color}" fill-opacity="0.15"/>`
         body += `<polyline points="${run.join(' ')}" fill="none" stroke="${s.color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
       }
       run = []
@@ -56,7 +56,7 @@ export function graphSource(series: { data: (number | null)[]; color: string; ar
     data.forEach((v, i) => (v == null ? flush() : run.push(`${x(i, data.length)},${y(v)}`)))
     flush()
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${VB_W}" height="${h}" viewBox="0 0 ${VB_W} ${h}" preserveAspectRatio="none"><rect width="${VB_W}" height="${h}" fill="#000000" fill-opacity="0.25"/>${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${VB_W}" height="${hgt}" viewBox="0 0 ${VB_W} ${hgt}" preserveAspectRatio="none"><rect width="${VB_W}" height="${hgt}" fill="#000000" fill-opacity="0.25"/>${body}</svg>`
 }
 
 type Els = { Box: any; Text: any; Svg: any }
@@ -67,11 +67,11 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
   const T = (props: any, s: string) => <Text size="footnote" mono {...props}>{s}</Text>
 
   // label | stretching bar | right-aligned figure
-  const row = (key: string, label: string, labelW: number, pct: number | null, color: string, fig: unknown, figW: number, h = htop ? 8 : 6) => (
+  const row = (key: string, label: string, labelW: number, pct: number | null, color: string, fig: unknown, figW: number, barH = htop ? 8 : 6) => (
     <Box key={key} flexDirection="row" alignItems="center" gap={1}>
       <Box width={labelW}>{T({ color: htop ? C.hSec : C.muted }, label)}</Box>
       <Box flexGrow={1} minWidth={0}>
-        <Svg source={barSource(pct, color, htop ? C.hTrack : C.sep, h)} alt={label + ' ' + Math.round(clampPct(pct)) + '%'} height={h} />
+        <Svg source={barSource(pct, color, htop ? C.hTrack : C.sep, barH)} alt={label + ' ' + Math.round(clampPct(pct)) + '%'} height={barH} />
       </Box>
       <Box width={figW} justifyContent="flex-end">{fig}</Box>
     </Box>
@@ -112,28 +112,28 @@ export function renderDesktop(els: Els, skin: Skin, snap: DesktopSnap, hist: His
 
   const cards: unknown[] = []
 
-  const h = snap.host
-  if (h) {
+  const hv = snap.host
+  if (hv) {
     if (htop) {
       cards.push(card('host', [
         <Box key="t" flexDirection="row" justifyContent="space-between">
           {T({ color: C.hSec, bold: true }, 'TESLA HOST')}
-          {T({ color: levelColor(h.cpu_pct, 60, 85), bold: true }, h.cpu_pct == null ? '—' : Math.round(h.cpu_pct) + '%')}
+          {T({ color: levelColor(hv.cpu_pct, 60, 85), bold: true }, hv.cpu_pct == null ? '—' : Math.round(hv.cpu_pct) + '%')}
         </Box>,
         graph('host', [{ data: hist.host.map(p => p.mem), color: C.hMem }, { data: hist.host.map(p => p.cpu), color: C.hCpu }]),
         <Box key="lg" flexDirection="row" gap={2}>{T({ color: C.hCpu }, '■ CPU')}{T({ color: C.hMem }, '■ RAM')}</Box>,
-        row('cpu', 'CPU', 5, h.cpu_pct, C.hCpu, T({ color: C.hSec }, h.cpu_pct == null ? '—' : Math.round(h.cpu_pct) + '%'), 13),
-        row('ram', 'RAM', 5, h.mem_pct, C.hMem, T({ color: C.hSec }, h.mem_used_gb + '/' + h.mem_total_gb + ' G'), 13),
-        row('tmp', 'TEMP', 5, h.cpu_temp_c, levelColor(h.cpu_temp_c, 70, 85), T({ color: levelColor(h.cpu_temp_c, 70, 85) }, h.cpu_temp_c == null ? '—' : Math.round(h.cpu_temp_c) + '°C'), 13),
-        T({ key: 'ld', color: C.hDim }, (h.cores ?? '?') + ' cores · load ' + (h.load1 ?? '?')),
+        row('cpu', 'CPU', 5, hv.cpu_pct, C.hCpu, T({ color: C.hSec }, hv.cpu_pct == null ? '—' : Math.round(hv.cpu_pct) + '%'), 13),
+        row('ram', 'RAM', 5, hv.mem_pct, C.hMem, T({ color: C.hSec }, hv.mem_used_gb + '/' + hv.mem_total_gb + ' G'), 13),
+        row('tmp', 'TEMP', 5, hv.cpu_temp_c, levelColor(hv.cpu_temp_c, 70, 85), T({ color: levelColor(hv.cpu_temp_c, 70, 85) }, hv.cpu_temp_c == null ? '—' : Math.round(hv.cpu_temp_c) + '°C'), 13),
+        T({ key: 'ld', color: C.hDim }, (hv.cores ?? '?') + ' cores · load ' + (hv.load1 ?? '?')),
       ]))
     } else {
       cards.push(card('host', [
         <Text key="t" size="footnote" mono>
-          <Text bold color={C.text}>TESLA</Text><Text color={C.cyan}> HOST</Text><Text color={C.muted}> {(h.cores ?? '?') + ' cores · load ' + (h.load1 ?? '?')}</Text>
+          <Text bold color={C.text}>TESLA</Text><Text color={C.cyan}> HOST</Text><Text color={C.muted}> {(hv.cores ?? '?') + ' cores · load ' + (hv.load1 ?? '?')}</Text>
         </Text>,
-        titled('CPU', <Text size="footnote" mono><Text color={C.muted}>CPU </Text><Text bold color={C.cyan}>{h.cpu_pct == null ? '—' : Math.round(h.cpu_pct) + '%'}</Text><Text bold color={C.amber}> {h.cpu_temp_c == null ? '' : Math.round(h.cpu_temp_c) + '°C'}</Text></Text>, h.cpu_pct, C.cyan),
-        titled('RAM', <Text size="footnote" mono><Text color={C.muted}>RAM </Text><Text bold color={C.violet}>{h.mem_pct == null ? '—' : Math.round(h.mem_pct) + '%'}</Text><Text color={C.muted}> {h.mem_used_gb + '/' + h.mem_total_gb + ' G'}</Text></Text>, h.mem_pct, C.violet),
+        titled('CPU', <Text size="footnote" mono><Text color={C.muted}>CPU </Text><Text bold color={C.cyan}>{hv.cpu_pct == null ? '—' : Math.round(hv.cpu_pct) + '%'}</Text><Text bold color={C.amber}> {hv.cpu_temp_c == null ? '' : Math.round(hv.cpu_temp_c) + '°C'}</Text></Text>, hv.cpu_pct, C.cyan),
+        titled('RAM', <Text size="footnote" mono><Text color={C.muted}>RAM </Text><Text bold color={C.violet}>{hv.mem_pct == null ? '—' : Math.round(hv.mem_pct) + '%'}</Text><Text color={C.muted}> {hv.mem_used_gb + '/' + hv.mem_total_gb + ' G'}</Text></Text>, hv.mem_pct, C.violet),
       ]))
     }
   }

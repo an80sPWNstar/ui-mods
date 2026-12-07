@@ -340,3 +340,24 @@ test('a new session opens no pane until /show-dashboard', async ($, on) => {
   await $.command.run({ command: 'show-dashboard', args: '' } as any)
   expect(opened).toEqual(['llm-dashboard'])
 })
+
+test('the desktop draws the pane with skin buttons and native rows', async ($, on) => {
+  engine(on, [{ id: 'llm-dashboard', isPlaced: true, isShown: true }])
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /Classic/ })) != null).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /guiHTOP/ })) != null).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /Qwen4 35B/ })) != null).toBe(true)
+  await ui.unmount()
+})
+
+test('the desktop guiHTOP button switches the skin', async ($, on) => {
+  engine(on, [{ id: 'llm-dashboard', isPlaced: true, isShown: true }])
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.ui.press({ plugin: 'llm-dashboard', key: 'skin-htop', requestId: 'llm-dashboard', surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /QWEN4 35B/ })) != null).toBe(true)
+  await $.ui.press({ plugin: 'llm-dashboard', key: 'skin-classic', requestId: 'llm-dashboard', surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /QWEN4 35B/ })) == null).toBe(true)
+  await ui.unmount()
+})
