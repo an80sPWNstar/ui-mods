@@ -34,6 +34,19 @@ function glyph(rain: Rain): string {
 // and cut off at the right edge, which keeps it reaching all the way across.
 export const DESKTOP_OVERFILL = 2
 
+// The desktop pane holds more rows than it reports; rain there is made this much taller and clipped at the bottom.
+export const DESKTOP_ROW_OVERFILL = 1.4
+
+// The rows to make pane rain for: the reported rows, more on the desktop.
+export function rainRows(rows: number, surface: string): number {
+  return surface === 'desktop' ? Math.ceil(rows * DESKTOP_ROW_OVERFILL) : rows
+}
+
+// How a rain line is cut at the right edge: the desktop draws an ellipsis for truncate-end, so it clips.
+export function rainWrap(surface: string): 'clip' | 'truncate-end' {
+  return surface === 'desktop' ? 'clip' : 'truncate-end'
+}
+
 // The width to make rain for: the reported columns, widened on the desktop.
 export function rainWidth(columns: number, surface: string): number {
   return surface === 'desktop' ? Math.ceil(columns * DESKTOP_OVERFILL) : columns

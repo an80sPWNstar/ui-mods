@@ -1,5 +1,5 @@
 import { test, expect } from 'claude-code/testing'
-import { GLYPHS, GAP, BAND_ROWS, rainWidth, nextRand, columnsFor, toneAt, createRain, stepRain, fitRain, renderRain } from '../hooks/rain'
+import { GLYPHS, GAP, BAND_ROWS, rainWidth, rainRows, rainWrap, nextRand, columnsFor, toneAt, createRain, stepRain, fitRain, renderRain } from '../hooks/rain'
 import type { Rain } from '../hooks/rain'
 
 test('constants', () => {
@@ -205,4 +205,9 @@ test('fitRain', () => {
 test('rain is made wider on the desktop so it reaches the right edge', () => {
   expect(rainWidth(80, 'terminal')).toBe(80)
   expect(rainWidth(80, 'desktop')).toBe(160)
+})
+
+test('desktop pane rain is taller and clipped without an ellipsis', () => {
+  expect([rainRows(40, 'terminal'), rainRows(40, 'desktop')]).toEqual([40, 56])
+  expect([rainWrap('terminal'), rainWrap('desktop')]).toEqual(['truncate-end', 'clip'])
 })
